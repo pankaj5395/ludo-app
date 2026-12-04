@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import type { PlayerColor } from "@/theme/colors";
 import { playerColors, palette } from "@/theme/colors";
+import EmoteBubble from "./EmoteBubble";
 
 interface Props {
   name: string;
@@ -20,6 +21,8 @@ interface Props {
   dice?: React.ReactNode;
   /** Size of the dice box (square). */
   diceSlot: number;
+  /** This player's most recent emote reaction, if any. */
+  emote?: { emoji: string; at: number } | null;
 }
 
 const PLACE_LABEL = ["1st", "2nd", "3rd", "4th"];
@@ -43,6 +46,7 @@ export default function PlayerCorner({
   side,
   dice,
   diceSlot,
+  emote,
 }: Props) {
   const c = playerColors[color];
   const glow = useRef(new Animated.Value(active ? 1 : 0)).current;
@@ -71,6 +75,7 @@ export default function PlayerCorner({
 
   const avatar = (
     <View style={styles.avatarCol}>
+      <EmoteBubble emoji={emote?.emoji ?? null} at={emote?.at ?? null} />
       <Animated.View
         style={[
           styles.avatarFrame,

@@ -10,11 +10,13 @@ import type { PlayerColor, PlayerState } from "@/types";
 import { palette, boardFrame, playerColors } from "@/theme/colors";
 import { useGameStore } from "@/store/gameStore";
 import { STEPS_TO_FINISH } from "@/game/board";
+import { emoteCooldownRemaining } from "@/game/emotes";
 import LudoBoard from "@/components/LudoBoard";
 import Dice from "@/components/Dice";
 import PlayerCorner from "@/components/PlayerCorner";
 import GradientButton from "@/components/GradientButton";
 import IconButton from "@/components/IconButton";
+import EmoteButton from "@/components/EmoteButton";
 import ScreenBackground from "@/components/ScreenBackground";
 import GameBackdrop from "@/components/GameBackdrop";
 import Avatar from "@/components/Avatar";
@@ -34,13 +36,32 @@ export default function GameScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const { game, myColor: storeColor, mode, roomCode, passAndPlay, roll, selectToken, leaveRoom, startComputerGame, startPassAndPlay } =
-    useGameStore();
+  const {
+    game,
+    myColor: storeColor,
+    mode,
+    roomCode,
+    passAndPlay,
+    roll,
+    selectToken,
+    sendEmote,
+    leaveRoom,
+    startComputerGame,
+    startPassAndPlay,
+  } = useGameStore();
   // In pass & play, whoever's turn it is (if human) is "me" for controls.
   const passTurn = passAndPlay && game ? game.players[game.turnIndex] : null;
   const myColor = passTurn && passTurn.status === "human" ? passTurn.color : storeColor;
   const [rolling, setRolling] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+
+  // Ticks once a second so the emote cooldown countdown stays live.
+  const [, forceTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => forceTick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const emoteCooldownMs = game && myColor ? emoteCooldownRemaining(game, myColor) : 0;
 
   // Size the corner cards first, then give the board everything that's left (full width on phones).
   const diceSlot = Math.round(Math.min(68, Math.max(48, Math.min(width, height * 0.55) / 7)));
@@ -142,6 +163,7 @@ export default function GameScreen() {
         tokensHome={tokensHomeFor(p.color)}
         side={side}
         diceSlot={diceSlot}
+        emote={game.emotes?.[p.color] ?? null}
         dice={
           active ? (
             <Dice
@@ -235,6 +257,9 @@ export default function GameScreen() {
                 </Text>
               )}
             </View>
+            {myColor && game.phase !== "finished" && (
+              <EmoteButton cooldownMs={emoteCooldownMs} onPick={sendEmote} size={44} />
+            )}
           </View>
         </View>
       </View>

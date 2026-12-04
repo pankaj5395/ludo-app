@@ -32,6 +32,8 @@ export interface GameState {
   lastAction?: string;
   /** Most recent roll, kept after the turn moves on so the UI can show and animate it. */
   lastRoll?: { value: number; color: PlayerColor; at: number };
+  /** Most recent emote reaction per player (rate-limited — see game/emotes.ts). */
+  emotes?: Partial<Record<PlayerColor, { emoji: string; at: number }>>;
   updatedAt?: number;
 }
 

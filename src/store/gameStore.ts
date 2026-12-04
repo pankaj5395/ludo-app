@@ -19,6 +19,7 @@ import {
   sortedTurnOrderColors,
 } from "@/game/ludoEngine";
 import { chooseComputerMove } from "@/game/ai";
+import { applyEmote } from "@/game/emotes";
 
 export type PlayMode = "computer" | "multiplayer";
 
@@ -57,6 +58,7 @@ interface GameStoreState {
   startMultiplayerGame: () => Promise<void>;
   roll: () => Promise<void>;
   selectToken: (tokenId: string) => Promise<void>;
+  sendEmote: (emoji: string) => Promise<void>;
   leaveRoom: () => void;
   reset: () => void;
 }
@@ -276,6 +278,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const { state } = applyMove(game, tokenId, game.diceValue);
     await persist(mode, roomCode, state, set);
     maybeRunComputerTurn(get, set);
+  },
+
+  sendEmote: async (emoji) => {
+    const { game, mode, roomCode, myColor, passAndPlay } = get();
+    if (!game) return;
+    // In pass & play everyone shares one device, so the reaction belongs to
+    // whoever's turn it is; otherwise it's always this client's own color.
+    const senderColor = passAndPlay ? game.players[game.turnIndex].color : myColor;
+    if (!senderColor) return;
+    const next = applyEmote(game, senderColor, emoji);
+    if (!next) return; // still on cooldown — UI already prevents this, but double-check
+    await persist(mode, roomCode, next, set);
   },
 
   leaveRoom: () => {
